@@ -1,10 +1,10 @@
 node_modules/
+.env
+*.log
+.DS_Store
+node_modules/
 .next/
-out/
+dist/
 .env
 .env.*
 !.env.example
-secrets/
-deploy/local.env
-*.log
-.DS_Store

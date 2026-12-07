@@ -1,20 +1,21 @@
-# simulator 이미지 (빌드 컨텍스트: 저장소 루트 — packages/common 을 같이 넣어야 하므로)
-#   docker build -f services/simulator/Dockerfile -t homeiot/simulator .
-FROM node:22-alpine
+# 1단계 (주방): 패키지 설치. npm은 여기서만 씁니다
+FROM node:24-alpine3.24 AS build
 WORKDIR /app
-ENV NODE_ENV=production
+COPY package.json package-lock.json ./
+COPY common ./common
+RUN npm ci --omit=dev
+COPY src ./src
+COPY public ./public
 
-# 1) 의존성만 먼저 설치 (레이어 캐시)
-#    루트 package.json 의 workspaces 글롭(packages/*, services/*)은 복사된 폴더만 잡는다
-COPY package.json ./
-COPY packages/common/package.json packages/common/
-COPY services/simulator/package.json services/simulator/
-RUN npm install --omit=dev --no-audit --no-fund && npm cache clean --force
-
-# 2) 소스 복사 (test/, README.md 는 .dockerignore 로 제외)
-COPY packages/common packages/common
-COPY services/simulator services/simulator
-
-WORKDIR /app/services/simulator
+# 2단계 (도시락): 깨끗한 alpine에 node 실행 파일과 결과물만 담습니다
+FROM alpine:3.24
+RUN apk add --no-cache libstdc++ \
+ && addgroup -g 1000 node \
+ && adduser -u 1000 -G node -s /bin/sh -D node
+COPY --from=build /usr/local/bin/node /usr/local/bin/node
+WORKDIR /app
+COPY --from=build /app ./
+ENV NODE_ENV=production PORT=3000
 USER node
+EXPOSE 3000
 CMD ["node", "src/index.js"]

@@ -1,17 +1,21 @@
 'use client';
 /**
- * 기기 현황 (대시보드)
+ * 기기 현황 (대시보드) — 디자인 v8
  *  - GET /devices 를 3초마다 조회 (상태 갱신 방식: 주기적 조회)
- *  - 조명·에어컨·난방기기·공기청정기: 카드 → 상세 화면에서 제어
- *  - 커튼: 여기서 바로 열기/닫기, 엘리베이터: 여기서 바로 호출
- *  - 기기 등록: "+ 기기 등록" 을 누르면 이 화면 위에 등록 창이 열림 (별도 페이지 없음)
- *      기기 종류는 드롭다운, 기기 ID 는 서버가 <종류>-<사용자ID>-<순번> 으로 자동 생성 (예: light-5-01)
+ *  - 위쪽 요약 카드: 켜진 기기 · 전체 · 온라인 · 오프라인 대수 (목록에서 계산)
+ *  - 조명·에어컨·난방기기·공기청정기: 카드를 누르면 상세 화면에서 제어 (켜진 기기는 블루 아이콘)
+ *  - 커튼: 여기서 바로 열기/닫기, 엘리베이터: 여기서 바로 호출 (같은 동 공용, 우리 세대 층으로 호출)
+ *  - 세대(동·호수): 기기는 세대에 속한다. 동·호수가 없는 계정은 먼저 동·호수 입력 창이 나온다
+ *  - 기기 등록: 오른쪽 위 + · 하단 탭 → 이 화면 위에 등록 창이 열림 (별도 페이지 없음)
+ *      기기 종류는 아이콘 타일로 선택, 기기 ID 는 서버가 <종류>-<동>-<호>-<순번> 으로 자동 생성 (예: light-101-1203-01)
+ *      엘리베이터는 등록하지 않고, 등록 창의 "공용 엘리베이터" 사용 / 미사용으로 설정
  */
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import TopBar from '../../components/TopBar';
+import { CloudHomeIcon, DeviceIcon, LogoIcon, PlusIcon, PowerIcon, UnlinkIcon } from '../../components/Icons';
 import { api, sendCommand, tokens, goLogin, currentUser } from '../../lib/api';
-import { summary, typeInfo, TYPES } from '../../lib/devices';
+import { summary, REGISTER_TYPES, cleanNo, householdErrors } from '../../lib/devices';
 
 const POLL_MS = 3000;
 
@@ -23,53 +27,146 @@ function CurtainActions({ device, onDone, onError }) {
   };
   return (
     <div className="actions">
-      <button disabled={busy} onClick={() => run('OPEN')}>열기</button>
-      <button disabled={busy} onClick={() => run('CLOSE')}>닫기</button>
-      <Link href={`/devices/${device.deviceId}`} style={{ marginLeft: 'auto', fontSize: 14 }}>상세 보기 →</Link>
+      <button className="gray" disabled={busy} onClick={() => run('OPEN')}>열기</button>
+      <button className="gray" disabled={busy} onClick={() => run('CLOSE')}>닫기</button>
     </div>
   );
 }
 
-function ElevatorActions({ device, onDone, onError }) {
-  const [floor, setFloor] = useState(1);
+// 같은 동 공용 엘리베이터: 우리 세대 층으로 호출 (다른 세대 호출이 있으면 차례를 기다림)
+function ElevatorActions({ device, household, onDone, onError, onNotice }) {
   const [busy, setBusy] = useState(false);
-  const moving = device.state?.callStatus === 'arriving';
+  const floor = household?.floor;
   const call = async () => {
     setBusy(true);
     try {
-      await api('/elevator/calls', { method: 'POST', body: { deviceId: device.deviceId, floor: Number(floor) } });
+      const r = await api('/elevator/calls', { method: 'POST', body: { deviceId: device.deviceId } });
+      onNotice(r.waitingAhead ? `${r.floor}층으로 호출했습니다 · 앞에 다른 세대 호출 ${r.waitingAhead}건` : `${r.floor}층으로 호출했습니다`);
       onDone();
     } catch (e) { onError(e); } finally { setBusy(false); }
   };
   return (
     <div className="actions">
-      <input type="number" value={floor} onChange={(e) => setFloor(e.target.value)} style={{ width: 80 }} aria-label="호출 층" />
-      <span className="meta">층</span>
-      <button className="primary" disabled={busy || moving} onClick={call}>호출</button>
+      <button className="primary" disabled={busy || !floor} onClick={call}>{floor ? `${floor}층으로 호출` : '호출'}</button>
     </div>
   );
 }
 
-// ---------------- 기기 등록 창 ----------------
-const S = {
-  overlay: { position: 'fixed', inset: 0, background: 'rgba(17, 24, 39, .45)', display: 'grid', placeItems: 'center', padding: 16, zIndex: 50 },
-  dialog: { width: '100%', maxWidth: 480, maxHeight: '90vh', overflowY: 'auto', margin: 0 },
-  head: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  close: { border: 0, background: 'transparent', fontSize: 22, padding: '0 4px', lineHeight: 1 },
-  autoId: { padding: '10px 12px', border: '1px dashed var(--line)', borderRadius: 8, color: 'var(--muted)', fontSize: 14, background: '#fafbfc' },
-};
+function DeviceCard({ d, household, onDone, onError, onNotice }) {
+  const offline = d.status !== 'online';
+  const on = !offline && d.power === 'on';
+  const cls = `card${on ? ' on' : ''}`;
+  const body = (
+    <>
+      <span className="pic"><DeviceIcon type={d.type} /></span>
+      <span className="corner" title={offline ? '오프라인' : on ? '켜짐' : ''}>
+        {offline ? <UnlinkIcon /> : on ? <PowerIcon /> : null}
+      </span>
+      <span className="name">{d.name}</span>
+      <span className="meta">
+        {d.shared ? `${d.dong}동 공용` : (d.location || '-')}<i />
+        {offline ? <span className="offline">오프라인 상태</span> : <span className={on ? 'on' : ''}>{summary(d)}</span>}
+      </span>
+    </>
+  );
+  // 커튼·엘리베이터는 카드 안에 버튼이 있어서 카드 전체를 링크로 만들지 않는다 (상세는 이름을 눌러 이동)
+  if (d.type === 'curtain' || d.type === 'elevator') {
+    return (
+      <div className={cls}>
+        <Link href={`/devices/${d.deviceId}`} style={{ display: 'contents' }}>{body}</Link>
+        {d.type === 'curtain'
+          ? <CurtainActions device={d} onDone={onDone} onError={onError} />
+          : <ElevatorActions device={d} household={household} onDone={onDone} onError={onError} onNotice={onNotice} />}
+      </div>
+    );
+  }
+  return <Link href={`/devices/${d.deviceId}`} className={cls}>{body}</Link>;
+}
 
-function RegisterDialog({ onClose, onRegistered }) {
-  const [type, setType] = useState('');
-  const [name, setName] = useState('');
-  const [nameTouched, setNameTouched] = useState(false);
-  const [location, setLocation] = useState('');
-  const [userId, setUserId] = useState(null);
+// ---------------- 기기 등록 창 ----------------
+// ---------------- 동·호수 입력 (세대가 없는 계정) ----------------
+function HouseholdForm({ onSaved }) {
+  const [dong, setDong] = useState('');
+  const [ho, setHo] = useState('');
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => setUserId(currentUser()?.id ?? null), []);
+  async function submit(e) {
+    e.preventDefault();
+    const errs = householdErrors(dong, ho);
+    setErrors(errs);
+    setFormError('');
+    if (Object.keys(errs).length) return;
+    setBusy(true);
+    try {
+      onSaved(await api('/devices/household', { method: 'PUT', body: { dong: cleanNo(dong), ho: cleanNo(ho) } }));
+    } catch (err) {
+      if (err.details) setErrors(Object.fromEntries(err.details.map((x) => [x.field, x.message])));
+      else setFormError(err.message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="row-card household-form" onSubmit={submit} noValidate>
+      <div className="rh"><b>우리 집 동·호수</b></div>
+      <p className="hint">기기는 세대(동·호수)마다 등록하고 제어합니다. 같은 동·호수 가족은 기기를 함께 씁니다.</p>
+      <div className="two-col">
+        <div>
+          <label htmlFor="hh-dong">동</label>
+          <input id="hh-dong" placeholder="101" value={dong} className={errors.dong ? 'invalid' : ''} onChange={(e) => setDong(e.target.value)} />
+          {errors.dong && <div className="field-error">{errors.dong}</div>}
+        </div>
+        <div>
+          <label htmlFor="hh-ho">호수</label>
+          <input id="hh-ho" placeholder="1203" value={ho} className={errors.ho ? 'invalid' : ''} onChange={(e) => setHo(e.target.value)} />
+          {errors.ho && <div className="field-error">{errors.ho}</div>}
+        </div>
+      </div>
+      {formError && <div className="form-error">{formError}</div>}
+      <div className="stack"><button className="primary" type="submit" disabled={busy}>{busy ? '저장 중…' : '저장하기'}</button></div>
+    </form>
+  );
+}
+
+// 공용 엘리베이터 사용 / 미사용 (누르면 바로 저장)
+function ElevatorUsage({ household, onChanged }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const use = Boolean(household?.useElevator);
+  async function set(next) {
+    if (next === use || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      onChanged(await api('/devices/household/elevator', { method: 'PUT', body: { use: next } }));
+    } catch (e) { setError(e.message); } finally { setBusy(false); }
+  }
+  return (
+    <>
+      <label id="reg-elev-label">공용 엘리베이터</label>
+      <div className="seg" role="radiogroup" aria-labelledby="reg-elev-label" style={{ gridTemplateColumns: '1fr 1fr', marginTop: 0 }}>
+        <button type="button" role="radio" aria-checked={use} className={use ? 'selected' : ''} disabled={busy} onClick={() => set(true)}>사용</button>
+        <button type="button" role="radio" aria-checked={!use} className={!use ? 'selected' : ''} disabled={busy} onClick={() => set(false)}>미사용</button>
+      </div>
+      <p className="hint" style={{ marginTop: 6 }}>
+        {household?.dong}동 세대가 함께 쓰는 엘리베이터입니다. 사용으로 바꾸면 기기 현황에 나타나고 우리 층({household?.floor}층)으로 호출할 수 있습니다. 누르면 바로 저장됩니다.
+      </p>
+      {error && <div className="field-error">{error}</div>}
+    </>
+  );
+}
+
+function RegisterDialog({ household, onHouseholdChanged, onClose, onRegistered }) {
+  const [type, setType] = useState('');
+  const [name, setName] = useState('');
+  const [nameTouched, setNameTouched] = useState(false);
+  const [location, setLocation] = useState('');
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState('');
+  const [busy, setBusy] = useState(false);
+
   // Esc 로 닫기
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape' && !busy) onClose(); };
@@ -77,11 +174,11 @@ function RegisterDialog({ onClose, onRegistered }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [busy, onClose]);
 
-  const selected = TYPES.find((t) => t.value === type);
+  const selected = REGISTER_TYPES.find((t) => t.value === type);
 
   // 종류를 고르면 이름을 직접 바꾸기 전까지 "<위치> <종류>" 로 채워 둔다
   function pick(value) {
-    const t = TYPES.find((x) => x.value === value);
+    const t = REGISTER_TYPES.find((x) => x.value === value);
     setType(value);
     setErrors((e) => ({ ...e, type: undefined }));
     if (!nameTouched && t) setName(`${location ? `${location} ` : ''}${t.label}`);
@@ -112,19 +209,24 @@ function RegisterDialog({ onClose, onRegistered }) {
   }
 
   return (
-    <div style={S.overlay} onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
-      <form className="panel" style={S.dialog} onSubmit={submit} noValidate role="dialog" aria-modal="true" aria-labelledby="reg-title">
-        <div style={S.head}>
-          <h2 id="reg-title" style={{ margin: 0, fontSize: 18, color: 'var(--text)' }}>기기 등록</h2>
-          <button type="button" style={S.close} onClick={onClose} disabled={busy} aria-label="닫기">×</button>
+    <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+      <form className="sheet" onSubmit={submit} noValidate role="dialog" aria-modal="true" aria-labelledby="reg-title">
+        <div className="grab" />
+        <div className="head">
+          <h2 id="reg-title">기기 등록</h2>
+          <button type="button" className="close" onClick={onClose} disabled={busy} aria-label="닫기">✕</button>
         </div>
-        <p className="hint">새 가전 기기를 내 계정에 연결합니다</p>
+        <p className="hint">새 가전 기기를 우리 집({household.dong}동 {household.ho}호)에 연결합니다</p>
 
-        <label htmlFor="reg-type">기기 종류</label>
-        <select id="reg-type" value={type} onChange={(e) => pick(e.target.value)} autoFocus>
-          <option value="" disabled>기기 종류를 선택하세요</option>
-          {TYPES.map((t) => <option key={t.value} value={t.value}>{t.icon} {t.label}</option>)}
-        </select>
+        <label id="reg-type-label">기기 종류</label>
+        <div className={`type-grid${errors.type ? ' invalid' : ''}`} role="radiogroup" aria-labelledby="reg-type-label">
+          {REGISTER_TYPES.map((t, i) => (
+            <button key={t.value} type="button" role="radio" aria-checked={type === t.value}
+              className={type === t.value ? 'selected' : ''} onClick={() => pick(t.value)} autoFocus={i === 0}>
+              <DeviceIcon type={t.value} />{t.label}
+            </button>
+          ))}
+        </div>
         {errors.type && <div className="field-error">{errors.type}</div>}
 
         <label htmlFor="reg-location">설치 위치</label>
@@ -132,19 +234,21 @@ function RegisterDialog({ onClose, onRegistered }) {
         {errors.location && <div className="field-error">{errors.location}</div>}
 
         <label htmlFor="reg-name">기기 이름</label>
-        <input id="reg-name" placeholder="거실 조명" value={name}
+        <input id="reg-name" placeholder="거실 조명" value={name} className={errors.name ? 'invalid' : ''}
           onChange={(e) => { setName(e.target.value); setNameTouched(true); }} />
         {errors.name && <div className="field-error">{errors.name}</div>}
 
         <label>기기 ID</label>
-        <div style={S.autoId}>
-          자동 생성 · {selected ? `${type}-${userId ?? '<사용자>'}-01` : '<종류>-<사용자>-<순번>'} 형식
+        <div className="auto-id">
+          자동 생성 · {selected ? `${type}-${household.dong}-${household.ho}-01` : '<종류>-<동>-<호>-<순번>'} 형식
         </div>
 
+        <ElevatorUsage household={household} onChanged={onHouseholdChanged} />
+
         {formError && <div className="form-error">{formError}</div>}
-        <div className="stack">
+        <div className="row-btns">
+          <button type="button" className="gray" onClick={onClose} disabled={busy}>취소</button>
           <button className="primary" type="submit" disabled={busy}>{busy ? '등록 중…' : '등록하기'}</button>
-          <button type="button" onClick={onClose} disabled={busy}>취소</button>
         </div>
       </form>
     </div>
@@ -154,26 +258,51 @@ function RegisterDialog({ onClose, onRegistered }) {
 // ---------------- 기기 현황 ----------------
 export default function DevicesPage() {
   const [devices, setDevices] = useState(null);
+  const [household, setHousehold] = useState(undefined); // undefined = 불러오는 중, null = 동·호수 없음
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [registering, setRegistering] = useState(false);
+  const [userName, setUserName] = useState('');
 
   const load = useCallback(async () => {
     try {
+      const hh = await api('/devices/household');
+      setHousehold(hh);
+      if (!hh) { setDevices([]); return; }
       setDevices(await api('/devices'));
     } catch (e) {
-      if (e.status !== 401) setError(e.message);
+      if (e.code === 'HOUSEHOLD_REQUIRED') setHousehold(null);
+      else if (e.status !== 401) setError(e.message);
     }
   }, []);
 
   useEffect(() => {
     if (!tokens.access) { goLogin(); return; }
+    setUserName(currentUser()?.name ?? '');
+    // 상세 화면의 하단 탭 "기기 등록"으로 들어오면 (/devices?register=1) 등록 창을 연다
+    if (new URLSearchParams(window.location.search).get('register') === '1') {
+      setRegistering(true);
+      window.history.replaceState(null, '', '/devices');
+    }
     load();
     const t = setInterval(load, POLL_MS);
     return () => clearInterval(t);
   }, [load]);
 
   const onError = (e) => setError(e.message);
+  const onNotice = (msg) => { setError(''); setNotice(msg); };
+  // 동·호수가 없으면 등록 창 대신 동·호수 입력부터
+  const openRegister = useCallback(() => { if (household) setRegistering(true); }, [household]);
+  const onHouseholdSaved = (hh) => {
+    setHousehold(hh);
+    setNotice(`우리 집이 ${hh.dong}동 ${hh.ho}호로 등록되었습니다`);
+    load();
+  };
+  const onHouseholdChanged = (hh) => {
+    setHousehold(hh);
+    setNotice(hh.useElevator ? `${hh.dong}동 공용 엘리베이터를 사용합니다` : '공용 엘리베이터를 사용하지 않습니다');
+    load();
+  };
   const closeRegister = useCallback(() => setRegistering(false), []);
   const onRegistered = (d) => {
     setRegistering(false);
@@ -181,54 +310,51 @@ export default function DevicesPage() {
     load();
   };
 
+  // 요약 카드 숫자 (목록에서 계산)
+  const total = devices?.length;
+  const online = devices?.filter((d) => d.status === 'online').length;
+  const poweredOn = devices?.filter((d) => d.status === 'online' && d.power === 'on').length;
+  const n = (v) => (v ?? '-');
+
   return (
     <>
-      <TopBar />
       <main className="page">
-        <div className="page-head">
-          <div>
-            <h1>기기 현황</h1>
-            <p className="hint">커튼·엘리베이터는 여기서 바로 제어하고, 나머지는 상세 화면에서 제어해요</p>
-          </div>
-          <button className="primary" onClick={() => setRegistering(true)}>+ 기기 등록</button>
+        <div className="topbar">
+          <span className="home">{household ? `${household.dong}동 ${household.ho}호` : '홈'}</span>
+          <button type="button" className="plus-btn" onClick={openRegister} aria-label="기기 등록"><PlusIcon /></button>
         </div>
 
-        {error && <div className="error-bar" onClick={() => setError('')}>{error}</div>}
-        {notice && (
-          <div className="error-bar" style={{ background: '#e3f6ea', color: 'var(--ok)' }} onClick={() => setNotice('')}>{notice}</div>
-        )}
+        <section className="summary" aria-label="우리 집 요약">
+          <div className="main"><CloudHomeIcon /><b>{n(poweredOn)}<small>대 켜짐</small></b></div>
+          <div className="stats">
+            <div><b>{n(total)}대</b><span>전체 기기</span></div>
+            <div><b>{n(online)}대</b><span>온라인</span></div>
+            <div><b>{total === undefined ? '-' : total - online}대</b><span>오프라인</span></div>
+          </div>
+        </section>
 
-        {devices === null ? <p className="hint">불러오는 중…</p> : devices.length === 0 ? (
+        <div className="list-head"><b>모든 기기</b><span>{userName ? `${userName}님` : ''}</span></div>
+
+        {error && <div className="error-bar" onClick={() => setError('')}>{error}</div>}
+        {notice && <div className="error-bar ok" onClick={() => setNotice('')}>{notice}</div>}
+
+        {household === null ? <HouseholdForm onSaved={onHouseholdSaved} /> : devices === null ? <p className="hint" style={{ margin: '0 4px' }}>불러오는 중…</p> : devices.length === 0 ? (
           <div className="empty">
-            <p>등록된 기기가 없습니다.</p>
-            <button className="primary" onClick={() => setRegistering(true)}>기기 등록하기</button>
+            <div className="logo lg"><LogoIcon /></div>
+            <p className="title">등록된 기기가 없습니다.</p>
+            <p className="hint">오른쪽 위 + 버튼으로 기기를 등록하세요 (공용 엘리베이터 사용 설정도 여기서)</p>
+            <button className="primary" onClick={openRegister}>기기 등록하기</button>
           </div>
         ) : (
           <div className="grid">
-            {devices.map((d) => {
-              const info = typeInfo(d.type);
-              return (
-                <div className="card" key={d.deviceId}>
-                  <div className="head">
-                    <span className="name">{info.icon} {d.name}</span>
-                    <span className={`pill ${d.status}`}>{d.status === 'online' ? '온라인' : '오프라인'}</span>
-                  </div>
-                  <div className="meta">{info.label}{d.location ? ` · ${d.location}` : ''}</div>
-                  <div className="status">{summary(d)}</div>
-                  {d.type === 'curtain' ? <CurtainActions device={d} onDone={load} onError={onError} />
-                    : d.type === 'elevator' ? <ElevatorActions device={d} onDone={load} onError={onError} />
-                    : (
-                      <div className="actions">
-                        <Link href={`/devices/${d.deviceId}`} style={{ marginLeft: 'auto', fontSize: 14 }}>상세 보기 →</Link>
-                      </div>
-                    )}
-                </div>
-              );
-            })}
+            {devices.map((d) => <DeviceCard key={d.deviceId} d={d} household={household} onDone={load} onError={onError} onNotice={onNotice} />)}
           </div>
         )}
       </main>
-      {registering && <RegisterDialog onClose={closeRegister} onRegistered={onRegistered} />}
+      <TopBar onRegister={openRegister} />
+      {registering && household && (
+        <RegisterDialog household={household} onHouseholdChanged={onHouseholdChanged} onClose={closeRegister} onRegistered={onRegistered} />
+      )}
     </>
   );
 }

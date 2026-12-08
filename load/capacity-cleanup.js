@@ -5,7 +5,7 @@
 import http from 'k6/http';
 import { fail } from 'k6';
 
-const BASE = __ENV.BASE_URL || 'http://10.10.21.100';
+const BASE = __ENV.BASE_URL || 'http://10.10.31.100';
 const ACCOUNTS = Number(__ENV.ACCOUNTS || 200);
 const TYPES = ['light', 'aircon', 'purifier'];
 const pad = (n) => String(n).padStart(3, '0');

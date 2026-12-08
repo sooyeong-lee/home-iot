@@ -84,7 +84,7 @@ grep -rn sample services/$SVC/src services/$SVC/test services/$SVC/Jenkinsfile d
 F=deploy/overlays/dev/kustomization.yaml
 sed -i "s#^\( *\)- ../../base/sample\$#&\n\1- ../../base/$SVC#" $F
 IND=$(grep -m1 -o '^ *- name:' $F | sed 's/- name://')
-printf '%s- name: ghcr.io/ktcloud-cloudnative-2026/team01-visionus/%s\n%s  newTag: latest\n' "$IND" "$SVC" "$IND" >> $F
+printf '%s- name: ghcr.io/sooyeong-lee/home-iot/%s\n%s  newTag: latest\n' "$IND" "$SVC" "$IND" >> $F
 cat $F
 ```
 
@@ -99,9 +99,9 @@ resources:
 - ../../base/sample
 - ../../base/control
 images:
-- name: ghcr.io/ktcloud-cloudnative-2026/team01-visionus/sample
+- name: ghcr.io/sooyeong-lee/home-iot/sample
   newTag: sha-xxxxxxx
-- name: ghcr.io/ktcloud-cloudnative-2026/team01-visionus/control
+- name: ghcr.io/sooyeong-lee/home-iot/control
   newTag: latest
 ```
 
@@ -141,7 +141,7 @@ Jenkins 화면 여는 법은 아래 [참고](#jenkins-화면-보기)에 있습�
    | --- | --- |
    | Definition | Pipeline script from SCM |
    | SCM | Git |
-   | Repository URL | `https://github.com/ktcloud-cloudnative-2026/team01-VisionUs.git` |
+   | Repository URL | `https://github.com/sooyeong-lee/home-iot.git` |
    | Credentials | `smh4261/******` (github) |
    | Branch Specifier | `*/main` |
    | Script Path | `services/<서비스>/Jenkinsfile` |
@@ -167,13 +167,13 @@ Jenkins 화면 여는 법은 아래 [참고](#jenkins-화면-보기)에 있습�
 
 ### Jenkins 화면 보기
 
-Jenkins는 t1-ci(`10.10.21.30`) 서버에 있습니다. 계정은 파이프라인 담당에게 받습니다.
+Jenkins는 t1-ci(`10.10.31.30`) 서버에 있습니다. 계정은 파이프라인 담당에게 받습니다.
 
 1. `~/.ssh/config` 에 추가 (처음 한 번)
 
    ```
    Host t1-ci
-     HostName 10.10.21.30
+     HostName 10.10.31.30
      User lab
      ProxyJump t1-bastion
    ```

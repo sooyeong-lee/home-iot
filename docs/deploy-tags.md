@@ -9,7 +9,7 @@
 | `sha-<커밋 7자리>` | `sha-9d5a6c1` | Jenkins (준비 단계) | **배포에 쓰는 태그.** dev, prod 설정의 `newTag`에 들어감 |
 | `latest` | `latest` | Jenkins (빌드 단계) | 가장 최근에 만든 이미지. 배포에는 쓰지 않음 |
 
-- 이미지 주소: `ghcr.io/ktcloud-cloudnative-2026/team01-visionus/<서비스>:<태그>`
+- 이미지 주소: `ghcr.io/sooyeong-lee/home-iot/<서비스>:<태그>`
 - `sha-` 뒤 7자리는 main에 머지된 커밋 번호입니다. 태그만 보고 어떤 코드로 만든 이미지인지 찾을 수 있습니다.
   - 예: `sha-9d5a6c1` → `git show 9d5a6c1` → `feat: control 명령 API 받기 + 입력 검사 (#35) (#36)`
 - 같은 태그로 이미지를 다시 올리지 않습니다. 코드가 바뀌면 커밋이 바뀌고, 태그도 새로 생깁니다.

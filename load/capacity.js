@@ -20,7 +20,7 @@ import http from 'k6/http';
 import { check, sleep, fail } from 'k6';
 import exec from 'k6/execution';
 
-const BASE = __ENV.BASE_URL || 'http://10.10.21.100';
+const BASE = __ENV.BASE_URL || 'http://10.10.31.100';
 const PASSWORD = __ENV.K6_PASSWORD;
 const ACCOUNTS = Number(__ENV.ACCOUNTS || 200);
 const STEPS = (__ENV.STEPS || '100,200,300,500').split(',').map(Number);

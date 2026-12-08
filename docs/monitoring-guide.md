@@ -144,7 +144,7 @@ git switch main && git pull
 git switch -c feat/<이슈번호>-monitoring
 ```
 
-t1-base에 저장소가 없으면 먼저: `cd ~ && git clone https://github.com/ktcloud-cloudnative-2026/team01-VisionUs.git team01`
+t1-base에 저장소가 없으면 먼저: `cd ~ && git clone https://github.com/sooyeong-lee/home-iot.git team01`
 
 **3) zip 풀어서 저장소에 넣기**
 
@@ -275,18 +275,18 @@ Grafana와 Prometheus는 MetalLB가 **고정 IP**를 붙여 둡니다. 주소는
 
 | | 클러스터 안 주소 (dev) | 클러스터 안 주소 (prod) | 내 PC 브라우저 주소 (dev / prod) |
 |---|---|---|---|
-| Grafana | `http://10.10.21.120` (포트 80) | `http://10.10.21.220` (포트 80) | `http://localhost:13000` / `http://localhost:13001` |
-| Prometheus | `http://10.10.21.121:9090` | `http://10.10.21.221:9090` | `http://localhost:19090` / `http://localhost:19091` |
+| Grafana | `http://10.10.31.120` (포트 80) | `http://10.10.31.220` (포트 80) | `http://localhost:13000` / `http://localhost:13001` |
+| Prometheus | `http://10.10.31.121:9090` | `http://10.10.31.221:9090` | `http://localhost:19090` / `http://localhost:19091` |
 
-- 10.10.21.x 주소는 팀 VM끼리만 통하므로, 내 PC에서는 **bastion을 거치는 SSH 터널**로 봅니다
+- 10.10.31.x 주소는 팀 VM끼리만 통하므로, 내 PC에서는 **bastion을 거치는 SSH 터널**로 봅니다
 - 내 PC 쪽 포트는 이미 쓰는 80 · 8080 · 18080 과 겹치지 않게 **dev 13000 · 19090, prod 13001 · 19091** 로 고정합니다 (끝자리 0 = dev, 1 = prod)
 - 포트가 달라서 dev · prod 터널을 동시에 열어도 됩니다. prod Grafana는 로그인 쿠키 이름이 달라 둘 다 로그인해도 서로 로그아웃되지 않고, **밝은 화면(light 테마)** 이라 dev(어두운 화면)와 바로 구분됩니다
 
 **1) 팀 VM에서 먼저 확인** (tN-db 등)
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' http://10.10.21.120          # Grafana → 302
-curl -s -o /dev/null -w '%{http_code}\n' http://10.10.21.121:9090/-/ready   # Prometheus → 200
+curl -s -o /dev/null -w '%{http_code}\n' http://10.10.31.120          # Grafana → 302
+curl -s -o /dev/null -w '%{http_code}\n' http://10.10.31.121:9090/-/ready   # Prometheus → 200
 ```
 
 **2) 내 PC에서 터널 열기**
@@ -295,13 +295,13 @@ curl -s -o /dev/null -w '%{http_code}\n' http://10.10.21.121:9090/-/ready   # Pr
 
 ```bash
 # dev 클러스터 보기
-ssh -N -L 13000:10.10.21.120:80 -L 19090:10.10.21.121:9090 <bastion 접속 계정@주소>
+ssh -N -L 13000:10.10.31.120:80 -L 19090:10.10.31.121:9090 <bastion 접속 계정@주소>
 
 # prod 클러스터 보기 (dev 터널과 동시에 열어도 됨)
-ssh -N -L 13001:10.10.21.220:80 -L 19091:10.10.21.221:9090 <bastion 접속 계정@주소>
+ssh -N -L 13001:10.10.31.220:80 -L 19091:10.10.31.221:9090 <bastion 접속 계정@주소>
 ```
 
-- `-L 13000:10.10.21.120:80` = 내 PC의 13000번으로 들어온 요청을 bastion이 10.10.21.120:80(Grafana)으로 전달
+- `-L 13000:10.10.31.120:80` = 내 PC의 13000번으로 들어온 요청을 bastion이 10.10.31.120:80(Grafana)으로 전달
 - `-N` = 원격 명령 없이 터널만 엽니다. 창을 닫거나 Ctrl+C를 누르면 터널도 닫힙니다
 - 이미 80 · 8080 · 18080 터널을 쓰는 명령이 있으면 그 명령 뒤에 `-L` 두 개를 이어 붙여도 됩니다
 

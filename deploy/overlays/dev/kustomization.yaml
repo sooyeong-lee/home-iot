@@ -4,7 +4,6 @@ kind: Kustomization
 resources:
 - ../../base/platform
 - ../../base/security
-- ../../base/sample
 - ../../base/control
 - ../../base/auth
 - ../../base/device
@@ -20,8 +19,6 @@ images:
   newTag: sha-84eff5b
 - name: ghcr.io/sooyeong-lee/home-iot/device
   newTag: sha-832b453
-- name: ghcr.io/sooyeong-lee/home-iot/sample
-  newTag: sha-ae4a119
 - name: ghcr.io/sooyeong-lee/home-iot/simulator
   newTag: sha-0678bcd
 - name: ghcr.io/sooyeong-lee/home-iot/telemetry

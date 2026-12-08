@@ -7,7 +7,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/ktcloud-cloudnative-2026/team01-VisionUs.git
+    repoURL: https://github.com/sooyeong-lee/home-iot.git
     targetRevision: main
     path: deploy/overlays/dev
   destination:

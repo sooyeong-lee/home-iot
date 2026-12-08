@@ -17,7 +17,7 @@ spec:
         - name: ghcr-pull          # 비공개 GHCR 이미지를 받을 출입증
       containers:
         - name: web
-          image: ghcr.io/ktcloud-cloudnative-2026/team01-visionus/web
+          image: ghcr.io/sooyeong-lee/home-iot/web
           imagePullPolicy: Always
           ports:
             - name: http

@@ -14,21 +14,21 @@ resources:
 - ../../base/web
 
 images:
-- name: ghcr.io/ktcloud-cloudnative-2026/team01-visionus/auth
+- name: ghcr.io/sooyeong-lee/home-iot/auth
   newTag: sha-2c300d1
-- name: ghcr.io/ktcloud-cloudnative-2026/team01-visionus/control
+- name: ghcr.io/sooyeong-lee/home-iot/control
   newTag: sha-ae4a119
-- name: ghcr.io/ktcloud-cloudnative-2026/team01-visionus/device
+- name: ghcr.io/sooyeong-lee/home-iot/device
   newTag: sha-8969fb0
-- name: ghcr.io/ktcloud-cloudnative-2026/team01-visionus/sample
+- name: ghcr.io/sooyeong-lee/home-iot/sample
   newTag: sha-ae4a119
-- name: ghcr.io/ktcloud-cloudnative-2026/team01-visionus/simulator
+- name: ghcr.io/sooyeong-lee/home-iot/simulator
   newTag: sha-69dc595
-- name: ghcr.io/ktcloud-cloudnative-2026/team01-visionus/telemetry
+- name: ghcr.io/sooyeong-lee/home-iot/telemetry
   newTag: sha-907bedb
-- name: ghcr.io/ktcloud-cloudnative-2026/team01-visionus/web
+- name: ghcr.io/sooyeong-lee/home-iot/web
   newTag: sha-f1807d0
-- name: ghcr.io/ktcloud-cloudnative-2026/team01-visionus/web-nginx
+- name: ghcr.io/sooyeong-lee/home-iot/web-nginx
   newTag: sha-9c09a99
 
 # dev 환경 설정값 (비밀번호는 Secret home-iot-secrets 에. Git엔 안 올림)

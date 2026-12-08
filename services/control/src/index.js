@@ -140,7 +140,7 @@ r.post('/elevator/calls', wrap(async (req, res) => {
   // 세대(동·호수 · 엘리베이터 사용 여부)는 device-service 가 안다
   const hh = await callService(DEVICE_SERVICE_URL, '/api/v1/devices/household', { user: req.user });
   if (!hh) throw Errors.householdRequired();
-  if (!hh.useElevator) throw Errors.forbidden('공용 엘리베이터를 "사용"으로 설정한 세대만 호출할 수 있습니다. 기기 등록 화면에서 설정하세요.');
+  if (!hh.useElevator) throw Errors.forbidden('공용 엘리베이터를 "사용"으로 설정한 세대만 호출할 수 있습니다. 기기 현황 화면의 공용 엘리베이터 카드에서 설정하세요.');
 
   // floor 를 안 보내면 우리 세대 층 (1203호 → 12층)
   const floor = req.body?.floor ?? hh.floor;

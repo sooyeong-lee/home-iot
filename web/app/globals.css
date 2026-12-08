@@ -197,3 +197,6 @@ a.card:hover { box-shadow: 0 6px 16px rgba(47, 52, 69, .08); }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .household-form { margin-top: 4px; }
 .household-form .hint { margin-top: 6px; }
+.elevator-usage { margin: 14px 0 4px; }
+.elevator-usage .seg { margin-top: 10px; }
+.elevator-usage .hint { margin: 8px 2px 0; }

@@ -171,7 +171,7 @@ export default function DeviceDetailPage() {
         <div className="bar-labels"><span>1층</span><span>현재 {cur}층</span><span>{top}층</span></div>
         <p className="hint" style={{ marginTop: 8 }}>
           {s.waitingFloors?.length ? `대기 중인 호출: ${s.waitingFloors.map((f) => `${f}층`).join(', ')}` : '대기 중인 다른 호출이 없습니다'}
-          {' · '}사용 안 함은 기기 등록 창에서 바꿉니다
+          {' · '}미사용은 기기 현황 화면의 공용 엘리베이터 카드에서 바꿉니다
         </p>
       </div>
     );

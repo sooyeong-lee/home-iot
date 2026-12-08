@@ -116,8 +116,8 @@ pipeline {
           git checkout -B "$BRANCH" origin/main
           (
             cd deploy/overlays/dev
-            if [ "$WEB_BUILT" = "true" ];   then kustomize edit set image "$WEB_IMAGE:$TAG"; fi
-            if [ "$NGINX_BUILT" = "true" ]; then kustomize edit set image "$NGINX_IMAGE:$TAG"; fi
+            if [ "$WEB_BUILT" = "true" ];   then docker run --rm -u "$(id -u):$(id -g)" --volumes-from "$(hostname)" -w "$PWD" registry.k8s.io/kustomize/kustomize:v5.8.3 edit set image "$WEB_IMAGE:$TAG"; fi
+            if [ "$NGINX_BUILT" = "true" ]; then docker run --rm -u "$(id -u):$(id -g)" --volumes-from "$(hostname)" -w "$PWD" registry.k8s.io/kustomize/kustomize:v5.8.3 edit set image "$NGINX_IMAGE:$TAG"; fi
           )
           if git diff --quiet; then echo "바뀐 것 없음"; exit 0; fi
           git -c user.name="jenkins" -c user.email="jenkins@team01.local" commit -am "deploy(dev): $NAMES $TAG"

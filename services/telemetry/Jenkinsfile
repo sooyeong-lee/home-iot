@@ -72,7 +72,7 @@ pipeline {
           set -e
           BRANCH="deploy/dev-telemetry-$TAG"
           git checkout -B "$BRANCH" origin/main
-          (cd deploy/overlays/dev && kustomize edit set image "$IMAGE:$TAG")
+          (cd deploy/overlays/dev && docker run --rm -u "$(id -u):$(id -g)" --volumes-from "$(hostname)" -w "$PWD" registry.k8s.io/kustomize/kustomize:v5.8.3 edit set image "$IMAGE:$TAG")
           if git diff --quiet; then echo "바뀐 것 없음"; exit 0; fi
           git -c user.name="jenkins" -c user.email="jenkins@team01.local" commit -am "deploy(dev): telemetry $TAG"
           git push "https://$GH_USR:$GH_PSW@github.com/$ORG_REPO.git" "HEAD:refs/heads/$BRANCH"

@@ -49,7 +49,7 @@ pipeline {
       when { anyOf { changeset 'web/**'; triggeredBy 'UserIdCause' } }
       steps {
         // test 스크립트가 없으면 건너뜀(--if-present)
-        sh 'docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$WORKSPACE/web":/src -w /src node:24-alpine sh -c "npm ci && npm test --if-present"'
+        sh 'docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp --volumes-from "$(hostname)" -w "$WORKSPACE/web" node:24-alpine sh -c "npm ci && npm test --if-present"'
       }
     }
     stage('web 빌드') {

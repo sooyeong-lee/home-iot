@@ -9,7 +9,7 @@
 #   - API를 못 읽으면 "-" 로 두고 표는 그대로 만든다
 set -euo pipefail
 BRANCH="${1:-origin/main}"
-REPO="${REPO:-ktcloud-cloudnative-2026/team01-VisionUs}"
+REPO="${REPO:-sooyeong-lee/home-iot}"
 
 build_of_pr() {  # PR 번호 → Jenkins 빌드 번호 (없으면 빈 값)
   local auth=()

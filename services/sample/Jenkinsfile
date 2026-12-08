@@ -16,8 +16,8 @@ pipeline {
 
   environment {
     GH       = credentials('github')    // GH_USR(아이디), GH_PSW(토큰)
-    ORG_REPO = 'ktcloud-cloudnative-2026/team01-VisionUs'
-    IMAGE    = 'ghcr.io/ktcloud-cloudnative-2026/team01-visionus/sample'
+    ORG_REPO = 'sooyeong-lee/home-iot'
+    IMAGE    = 'ghcr.io/sooyeong-lee/home-iot/sample'
   }
 
   stages {

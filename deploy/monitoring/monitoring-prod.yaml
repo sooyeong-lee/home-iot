@@ -9,7 +9,7 @@ metadata:
 spec:
   project: default
   sources:
-    - repoURL: https://github.com/ktcloud-cloudnative-2026/team01-VisionUs.git
+    - repoURL: https://github.com/sooyeong-lee/home-iot.git
       targetRevision: main
       ref: values                      # 아래 $values = 이 저장소
     - repoURL: https://prometheus-community.github.io/helm-charts
@@ -28,11 +28,11 @@ spec:
                 default_theme: light                       # prod는 밝은 화면 → dev(어두운 화면)와 바로 구분
             service:
               annotations:
-                metallb.io/loadBalancerIPs: 10.10.21.220   # Grafana
+                metallb.io/loadBalancerIPs: 10.10.31.102   # Grafana
           prometheus:
             service:
               annotations:
-                metallb.io/loadBalancerIPs: 10.10.21.221   # Prometheus
+                metallb.io/loadBalancerIPs: 10.10.31.201   # Prometheus
     - repoURL: https://grafana-community.github.io/helm-charts
       chart: loki
       targetRevision: 21.6.0

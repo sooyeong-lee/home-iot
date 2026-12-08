@@ -49,8 +49,8 @@
 |---|---|
 | 뜻 | 파드의 `/readyz` 가 실패. Ready 조건: control · device · telemetry = **DB + MQTT**, auth = DB, simulator = MQTT |
 | 확인할 명령 | `kubectl -n home-iot get pods` → `describe pod` 의 Events → `logs` |
-| 흔한 원인 | ① `ImagePullBackOff`: GHCR 토큰 만료 · Secret `ghcr-pull` 없음 ② `CreateContainerConfigError`: Secret(`home-iot-secrets`, `auth-jwt`) 없음 ③ DB 연결 실패: t1-db(10.10.21.10:5432) 꺼짐, svc `postgres` 의 EndpointSlice 없음 ④ MQTT 연결 실패: mosquitto 파드 이상 |
-| 조치 | ① GHCR 토큰 재발급 → `ghcr-pull` Secret 다시 만들기 ② Secret 다시 등록 (값은 담당자 DM), 등록 후 `kubectl -n home-iot delete pod -l app=<서비스>` 로 새로 띄우기 ③ `kubectl -n home-iot get endpointslice -l kubernetes.io/service-name=postgres` 로 주소(10.10.21.10) 확인, 없으면 `kubectl apply -f deploy/external/postgres-endpointslice.yaml` (Argo CD가 관리 안 하는 파일), t1-db에서 `systemctl status postgresql` ④ 아래 MQTT 항목 |
+| 흔한 원인 | ① `ImagePullBackOff`: GHCR 토큰 만료 · Secret `ghcr-pull` 없음 ② `CreateContainerConfigError`: Secret(`home-iot-secrets`, `auth-jwt`) 없음 ③ DB 연결 실패: t1-db(10.10.31.10:5432) 꺼짐, svc `postgres` 의 EndpointSlice 없음 ④ MQTT 연결 실패: mosquitto 파드 이상 |
+| 조치 | ① GHCR 토큰 재발급 → `ghcr-pull` Secret 다시 만들기 ② Secret 다시 등록 (값은 담당자 DM), 등록 후 `kubectl -n home-iot delete pod -l app=<서비스>` 로 새로 띄우기 ③ `kubectl -n home-iot get endpointslice -l kubernetes.io/service-name=postgres` 로 주소(10.10.31.10) 확인, 없으면 `kubectl apply -f deploy/external/postgres-endpointslice.yaml` (Argo CD가 관리 안 하는 파일), t1-db에서 `systemctl status postgresql` ④ 아래 MQTT 항목 |
 | 되돌리기 | 배포 직후라면 직전 태그로 되돌리기 PR |
 
 ### HomeIotHighErrorRate — 서비스 5xx 에러율 5% 초과 (5분)

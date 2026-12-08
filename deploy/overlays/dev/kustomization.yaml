@@ -27,9 +27,9 @@ images:
 - name: ghcr.io/sooyeong-lee/home-iot/telemetry
   newTag: sha-6592253
 - name: ghcr.io/sooyeong-lee/home-iot/web
-  newTag: sha-f1807d0
+  newTag: sha-c082f1e
 - name: ghcr.io/sooyeong-lee/home-iot/web-nginx
-  newTag: sha-9c09a99
+  newTag: sha-c082f1e
 
 # dev 환경 설정값 (비밀번호는 Secret home-iot-secrets 에. Git엔 안 올림)
 configMapGenerator:

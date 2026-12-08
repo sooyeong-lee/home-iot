@@ -7,7 +7,7 @@ export const TYPES = [
   { value: 'elevator', label: '엘리베이터 호출', icon: '🛗' },
 ];
 
-/** 기기 등록 창에서 고르는 종류. 엘리베이터는 동 공용이라 등록하지 않고 "사용 / 미사용"으로 설정 */
+/** 기기 등록 창에서 고르는 종류. 엘리베이터는 동 공용이라 등록하지 않고, 기기 현황 화면의 별도 카드에서 "사용 / 미사용"으로 설정 */
 export const REGISTER_TYPES = TYPES.filter((t) => t.value !== 'elevator');
 
 /** 동·호수 형식 (서버 common/src/household.js 와 같은 규칙) */

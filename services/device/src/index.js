@@ -153,7 +153,7 @@ r.put('/devices/household', wrap(async (req, res) => {
   ok(res, toHousehold(hh, await findElevator(hh.dong)));
 }));
 
-// 공용 엘리베이터 사용 / 미사용 (기기 등록 화면)
+// 공용 엘리베이터 사용 / 미사용 (기기 현황 화면의 공용 엘리베이터 카드)
 r.put('/devices/household/elevator', wrap(async (req, res) => {
   const use = req.body?.use;
   if (typeof use !== 'boolean') throw Errors.invalid('use 는 true | false 여야 합니다.');
@@ -216,7 +216,7 @@ r.post('/devices', wrap(async (req, res) => {
   const auto = requestedId === undefined || requestedId === null || requestedId === '';
   if (!auto && (typeof requestedId !== 'string' || !DEVICE_ID_RE.test(requestedId) || RESERVED_IDS.has(requestedId))) details.push({ field: 'deviceId', message: '기기 ID는 소문자·숫자·하이픈 3~50자 (예: light-living-01)' });
   if (typeof name !== 'string' || !name.trim() || name.length > 100) details.push({ field: 'name', message: '기기 이름을 입력하세요 (100자 이하).' });
-  if (type === 'elevator') details.push({ field: 'type', message: '엘리베이터는 동 공용 기기라 등록하지 않습니다. 기기 등록 화면의 "공용 엘리베이터 사용"을 켜세요.' });
+  if (type === 'elevator') details.push({ field: 'type', message: '엘리베이터는 동 공용 기기라 등록하지 않습니다. 기기 현황 화면의 공용 엘리베이터 카드에서 "사용"을 누르세요.' });
   else if (!DEVICE_TYPES.includes(type)) details.push({ field: 'type', message: `기기 종류는 ${DEVICE_TYPES.filter((t) => t !== 'elevator').join(', ')} 중 하나` });
   if (location !== undefined && location !== null && (typeof location !== 'string' || location.length > 50)) details.push({ field: 'location', message: '설치 위치는 50자 이하' });
   if (details.length) throw Errors.invalid('입력값을 확인하세요.', details);
@@ -261,7 +261,7 @@ r.get('/devices/:deviceId/state', wrap(async (req, res) => {
 
 r.delete('/devices/:deviceId', wrap(async (req, res) => {
   const { row: d } = await loadAccessible(req.params.deviceId, req.user.id);
-  if (d.type === 'elevator') throw Errors.invalid('공용 엘리베이터는 삭제할 수 없습니다. 기기 등록 화면에서 "미사용"으로 바꾸세요.');
+  if (d.type === 'elevator') throw Errors.invalid('공용 엘리베이터는 삭제할 수 없습니다. 기기 현황 화면의 공용 엘리베이터 카드에서 "미사용"으로 바꾸세요.');
   await pool.query('DELETE FROM devices WHERE device_id = $1', [d.device_id]);
   // retained 메시지 지우기 = 빈 페이로드를 retain 으로 발행
   await mqtt.publish(topics.meta(d.home_id, d.device_id), null, { retain: true })

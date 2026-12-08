@@ -8,7 +8,8 @@
  *  - 세대(동·호수): 기기는 세대에 속한다. 동·호수가 없는 계정은 먼저 동·호수 입력 창이 나온다
  *  - 기기 등록: 오른쪽 위 + · 하단 탭 → 이 화면 위에 등록 창이 열림 (별도 페이지 없음)
  *      기기 종류는 아이콘 타일로 선택, 기기 ID 는 서버가 <종류>-<동>-<호>-<순번> 으로 자동 생성 (예: light-101-1203-01)
- *      엘리베이터는 등록하지 않고, 등록 창의 "공용 엘리베이터" 사용 / 미사용으로 설정
+ *      엘리베이터는 등록하지 않는다 (동 공용)
+ *  - 공용 엘리베이터 사용 / 미사용: 기기 등록 창과 따로, 기기 현황 화면의 별도 카드에서 설정
  */
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -130,7 +131,7 @@ function HouseholdForm({ onSaved }) {
   );
 }
 
-// 공용 엘리베이터 사용 / 미사용 (누르면 바로 저장)
+// 공용 엘리베이터 사용 / 미사용 카드 (기기 등록 창과 따로, 기기 현황 화면에 둠. 누르면 바로 저장)
 function ElevatorUsage({ household, onChanged }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -144,21 +145,26 @@ function ElevatorUsage({ household, onChanged }) {
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
   return (
-    <>
-      <label id="reg-elev-label">공용 엘리베이터</label>
-      <div className="seg" role="radiogroup" aria-labelledby="reg-elev-label" style={{ gridTemplateColumns: '1fr 1fr', marginTop: 0 }}>
+    <section className="row-card elevator-usage" aria-labelledby="elev-usage-title">
+      <div className="rh">
+        <b id="elev-usage-title">공용 엘리베이터</b>
+        <small>{household.dong}동 세대 공용 · {use ? '사용 중' : '미사용'}</small>
+      </div>
+      <div className="seg" role="radiogroup" aria-labelledby="elev-usage-title" style={{ gridTemplateColumns: '1fr 1fr' }}>
         <button type="button" role="radio" aria-checked={use} className={use ? 'selected' : ''} disabled={busy} onClick={() => set(true)}>사용</button>
         <button type="button" role="radio" aria-checked={!use} className={!use ? 'selected' : ''} disabled={busy} onClick={() => set(false)}>미사용</button>
       </div>
-      <p className="hint" style={{ marginTop: 6 }}>
-        {household?.dong}동 세대가 함께 쓰는 엘리베이터입니다. 사용으로 바꾸면 기기 현황에 나타나고 우리 층({household?.floor}층)으로 호출할 수 있습니다. 누르면 바로 저장됩니다.
+      <p className="hint">
+        {use
+          ? `아래 기기 목록의 엘리베이터 카드에서 우리 층(${household.floor}층)으로 호출할 수 있습니다.`
+          : `사용으로 바꾸면 ${household.dong}동 엘리베이터가 기기 목록에 나타나고 우리 층(${household.floor}층)으로 호출할 수 있습니다.`}
       </p>
       {error && <div className="field-error">{error}</div>}
-    </>
+    </section>
   );
 }
 
-function RegisterDialog({ household, onHouseholdChanged, onClose, onRegistered }) {
+function RegisterDialog({ household, onClose, onRegistered }) {
   const [type, setType] = useState('');
   const [name, setName] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
@@ -242,8 +248,6 @@ function RegisterDialog({ household, onHouseholdChanged, onClose, onRegistered }
         <div className="auto-id">
           자동 생성 · {selected ? `${type}-${household.dong}-${household.ho}-01` : '<종류>-<동>-<호>-<순번>'} 형식
         </div>
-
-        <ElevatorUsage household={household} onChanged={onHouseholdChanged} />
 
         {formError && <div className="form-error">{formError}</div>}
         <div className="row-btns">
@@ -333,6 +337,8 @@ export default function DevicesPage() {
           </div>
         </section>
 
+        {household && <ElevatorUsage household={household} onChanged={onHouseholdChanged} />}
+
         <div className="list-head"><b>모든 기기</b><span>{userName ? `${userName}님` : ''}</span></div>
 
         {error && <div className="error-bar" onClick={() => setError('')}>{error}</div>}
@@ -342,7 +348,7 @@ export default function DevicesPage() {
           <div className="empty">
             <div className="logo lg"><LogoIcon /></div>
             <p className="title">등록된 기기가 없습니다.</p>
-            <p className="hint">오른쪽 위 + 버튼으로 기기를 등록하세요 (공용 엘리베이터 사용 설정도 여기서)</p>
+            <p className="hint">오른쪽 위 + 버튼으로 기기를 등록하세요</p>
             <button className="primary" onClick={openRegister}>기기 등록하기</button>
           </div>
         ) : (
@@ -353,7 +359,7 @@ export default function DevicesPage() {
       </main>
       <TopBar onRegister={openRegister} />
       {registering && household && (
-        <RegisterDialog household={household} onHouseholdChanged={onHouseholdChanged} onClose={closeRegister} onRegistered={onRegistered} />
+        <RegisterDialog household={household} onClose={closeRegister} onRegistered={onRegistered} />
       )}
     </>
   );

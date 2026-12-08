@@ -14,4 +14,4 @@ ports:
     port: 5432
     protocol: TCP
 endpoints:
-  - addresses: ["10.10.21.10"]
+  - addresses: ["10.10.31.10"]

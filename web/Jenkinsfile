@@ -1,17 +1,9 @@
 // web · web-nginx 서비스 파이프라인 (simulator Jenkinsfile 기준으로 맞춤)
 // Jenkins 작업 이름: web / Script Path: web/Jenkinsfile.web
-//   - web       : web/   → ghcr.io/ktcloud-cloudnative-2026/team01-visionus/web
-//   - web-nginx : nginx/ → ghcr.io/ktcloud-cloudnative-2026/team01-visionus/web-nginx
+//   - web       : web/   → ghcr.io/sooyeong-lee/home-iot/web
+//   - web-nginx : nginx/ → ghcr.io/sooyeong-lee/home-iot/web-nginx
 //   - 바뀐 쪽만 빌드·push 하고, dev 오버레이에서도 바뀐 이미지 태그만 갱신한다
 //     (수동 실행(Build Now)이면 둘 다 빌드)
-// 디스코드 알림 보내기 (웹훅 주소는 Jenkins 비밀값 discord-webhook 에만 있음)
-def notifyDiscord(String msg) {
-  withCredentials([string(credentialsId: 'discord-webhook', variable: 'DISCORD_HOOK')]) {
-    writeFile file: 'discord.json', text: groovy.json.JsonOutput.toJson([content: msg]), encoding: 'UTF-8'
-    sh 'curl -fsS -H "Content-Type: application/json" -d @discord.json "$DISCORD_HOOK" || echo "디스코드 알림 실패 (빌드 결과에는 영향 없음)"'
-  }
-}
-
 pipeline {
   agent any
   options { disableConcurrentBuilds() }
@@ -19,9 +11,9 @@ pipeline {
 
   environment {
     GH          = credentials('github')    // GH_USR(아이디), GH_PSW(토큰)
-    ORG_REPO    = 'ktcloud-cloudnative-2026/team01-VisionUs'
-    WEB_IMAGE   = 'ghcr.io/ktcloud-cloudnative-2026/team01-visionus/web'
-    NGINX_IMAGE = 'ghcr.io/ktcloud-cloudnative-2026/team01-visionus/web-nginx'
+    ORG_REPO    = 'sooyeong-lee/home-iot'
+    WEB_IMAGE   = 'ghcr.io/sooyeong-lee/home-iot/web'
+    NGINX_IMAGE = 'ghcr.io/sooyeong-lee/home-iot/web-nginx'
   }
 
   stages {
@@ -151,27 +143,6 @@ EOF
   }
   post {
     always { sh 'rm -rf "$WORKSPACE/.docker-login"' }   // 이 빌드의 로그인 정보만 지움
-    success {
-      script {
-        if (env.TAG) {   // web·web-nginx 가 바뀌어서 실제로 빌드한 경우에만
-          def built = []
-          if (env.WEB_BUILT == 'true')   { built << 'web' }
-          if (env.NGINX_BUILT == 'true') { built << 'web-nginx' }
-          def names = built.join('·')
-          def pr = fileExists('pr-url.txt') ? readFile('pr-url.txt').trim() : '(PR 링크 없음)'
-          if (fileExists('merged.txt')) {
-            notifyDiscord("✅ **${names}** 빌드 성공 → dev 자동 배포\n태그: `${env.TAG}`\nPR(자동 머지): ${pr}\nArgo CD가 몇 분 안에 dev에 반영합니다.")
-          } else {
-            notifyDiscord("✅ **${names}** 빌드 성공 → dev 배포 PR 생성 (자동 머지 실패)\n태그: `${env.TAG}`\nPR: ${pr}\nPR을 직접 머지하면 Argo CD가 dev에 배포합니다.")
-          }
-        }
-      }
-    }
-    failure {
-      script {
-        notifyDiscord("❌ **web·web-nginx** 빌드 실패 (#${env.BUILD_NUMBER})\n태그: `${env.TAG ?: '-'}`\nJenkins에서 web 작업의 Console Output을 확인해 주세요.")
-      }
-    }
-    cleanup { sh 'rm -f pr.json pr-res.json pr-url.txt merge-res.json merged.txt discord.json' }
+    cleanup { sh 'rm -f pr.json pr-res.json pr-url.txt merge-res.json merged.txt' }
   }
 }

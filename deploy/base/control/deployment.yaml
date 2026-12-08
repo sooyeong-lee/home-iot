@@ -19,7 +19,7 @@ spec:
         - name: ghcr-pull          # 비공개 GHCR 이미지를 받을 출입증 (클러스터에 따로 등록, Git엔 안 올림)
       containers:
         - name: control
-          image: ghcr.io/ktcloud-cloudnative-2026/team01-visionus/control:latest
+          image: ghcr.io/sooyeong-lee/home-iot/control:latest
           ports:
             - name: http
               containerPort: 3000

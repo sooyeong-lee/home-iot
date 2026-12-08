@@ -1,13 +1,6 @@
 // telemetry 서비스 파이프라인 (실습 5 기준, 우리 저장소에 맞게 수정)
 // Jenkins 작업 이름: telemetry / Script Path: services/telemetry/Jenkinsfile
 // 다른 서비스는 이 파일을 복사해 telemetry → 내 서비스 이름으로 바꾼다
-// 디스코드 알림 보내기 (웹훅 주소는 Jenkins 비밀값 discord-webhook 에만 있음)
-def notifyDiscord(String msg) {
-  withCredentials([string(credentialsId: 'discord-webhook', variable: 'DISCORD_HOOK')]) {
-    writeFile file: 'discord.json', text: groovy.json.JsonOutput.toJson([content: msg]), encoding: 'UTF-8'
-    sh 'curl -fsS -H "Content-Type: application/json" -d @discord.json "$DISCORD_HOOK" || echo "디스코드 알림 실패 (빌드 결과에는 영향 없음)"'
-  }
-}
 
 pipeline {
   agent any
@@ -16,8 +9,8 @@ pipeline {
 
   environment {
     GH       = credentials('github')    // GH_USR(아이디), GH_PSW(토큰)
-    ORG_REPO = 'ktcloud-cloudnative-2026/team01-VisionUs'
-    IMAGE    = 'ghcr.io/ktcloud-cloudnative-2026/team01-visionus/telemetry'
+    ORG_REPO = 'sooyeong-lee/home-iot'
+    IMAGE    = 'ghcr.io/sooyeong-lee/home-iot/telemetry'
   }
 
   stages {
@@ -105,23 +98,6 @@ EOF
   }
   post {
     always { sh 'rm -rf "$WORKSPACE/.docker-login"' }   // 이 빌드의 로그인 정보만 지움
-    success {
-      script {
-        if (env.TAG) {   // telemetry이 바뀌어서 실제로 빌드한 경우에만
-          def pr = fileExists('pr-url.txt') ? readFile('pr-url.txt').trim() : '(PR 링크 없음)'
-          if (fileExists('merged.txt')) {
-            notifyDiscord("✅ **telemetry** 빌드 성공 → dev 자동 배포\n태그: `${env.TAG}`\nPR(자동 머지): ${pr}\nArgo CD가 몇 분 안에 dev에 반영합니다.")
-          } else {
-            notifyDiscord("✅ **telemetry** 빌드 성공 → dev 배포 PR 생성 (자동 머지 실패)\n태그: `${env.TAG}`\nPR: ${pr}\nPR을 직접 머지하면 Argo CD가 dev에 배포합니다.")
-          }
-        }
-      }
-    }
-    failure {
-      script {
-        notifyDiscord("❌ **telemetry** 빌드 실패 (#${env.BUILD_NUMBER})\n태그: `${env.TAG ?: '-'}`\nJenkins에서 telemetry 작업의 Console Output을 확인해 주세요.")
-      }
-    }
-    cleanup { sh 'rm -f pr.json pr-res.json pr-url.txt merge-res.json merged.txt discord.json' }
+    cleanup { sh 'rm -f pr.json pr-res.json pr-url.txt merge-res.json merged.txt' }
   }
 }

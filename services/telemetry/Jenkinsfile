@@ -41,7 +41,7 @@ pipeline {
     stage('스캔') {
       when { anyOf { changeset 'services/telemetry/**'; triggeredBy 'UserIdCause' } }
       steps {
-        sh 'trivy image --cache-dir "$JENKINS_HOME/.trivy-$JOB_NAME" --exit-code 1 --severity CRITICAL --ignore-unfixed "$IMAGE:$TAG"'
+        sh 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "trivy-cache-$JOB_NAME":/root/.cache aquasec/trivy:0.69.3 image --exit-code 1 --severity CRITICAL --ignore-unfixed "$IMAGE:$TAG"'
       }
     }
     stage('올리기') {

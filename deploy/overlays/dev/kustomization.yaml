@@ -15,19 +15,21 @@ resources:
 
 images:
 - name: ghcr.io/sooyeong-lee/home-iot/auth
-  newTag: latest
+  newTag: sha-e6b6076
 - name: ghcr.io/sooyeong-lee/home-iot/control
-  newTag: latest
+  newTag: sha-fcad2fc
 - name: ghcr.io/sooyeong-lee/home-iot/device
+  newTag: sha-1ef6ff3
+- name: ghcr.io/sooyeong-lee/home-iot/sample
   newTag: latest
 - name: ghcr.io/sooyeong-lee/home-iot/simulator
-  newTag: latest
+  newTag: sha-fcad2fc
 - name: ghcr.io/sooyeong-lee/home-iot/telemetry
-  newTag: latest
+  newTag: sha-ee2488f
 - name: ghcr.io/sooyeong-lee/home-iot/web
-  newTag: latest
+  newTag: sha-ee2488f
 - name: ghcr.io/sooyeong-lee/home-iot/web-nginx
-  newTag: latest
+  newTag: sha-ee2488f
 
 # dev 환경 설정값 (비밀번호는 Secret home-iot-secrets 에. Git엔 안 올림)
 configMapGenerator:

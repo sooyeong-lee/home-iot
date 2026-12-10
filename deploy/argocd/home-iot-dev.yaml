@@ -1,0 +1,21 @@
+# Argo CD 주문서: "sooyeong-lee/home-iot main의 deploy/overlays/dev를 로컬 클러스터(t1-loc-cp 10.10.31.11)에 맞춰 둬라"
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: home-iot-dev
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/sooyeong-lee/home-iot.git
+    targetRevision: main
+    path: deploy/overlays/dev
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: home-iot
+  syncPolicy:
+    automated:          # Git이 바뀌면 자동 배포
+      prune: true       # Git에서 지운 것은 클러스터에서도 지움
+      selfHeal: true    # 손으로 바꾸면 Git 상태로 되돌림
+    syncOptions:
+      - CreateNamespace=true

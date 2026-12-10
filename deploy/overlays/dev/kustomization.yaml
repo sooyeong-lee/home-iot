@@ -15,7 +15,7 @@ resources:
 
 images:
 - name: ghcr.io/sooyeong-lee/home-iot/auth
-  newTag: latest
+  newTag: sha-e6b6076
 - name: ghcr.io/sooyeong-lee/home-iot/control
   newTag: sha-fcad2fc
 - name: ghcr.io/sooyeong-lee/home-iot/device

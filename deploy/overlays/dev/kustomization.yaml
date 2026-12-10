@@ -20,8 +20,6 @@ images:
   newTag: latest
 - name: ghcr.io/sooyeong-lee/home-iot/device
   newTag: latest
-- name: ghcr.io/sooyeong-lee/home-iot/sample
-  newTag: latest
 - name: ghcr.io/sooyeong-lee/home-iot/simulator
   newTag: latest
 - name: ghcr.io/sooyeong-lee/home-iot/telemetry

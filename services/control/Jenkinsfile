@@ -31,7 +31,7 @@ pipeline {
     stage('테스트') {
       when { anyOf { changeset 'services/control/**'; triggeredBy 'UserIdCause' } }
       steps {
-        sh 'docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$WORKSPACE/services/control":/src -w /src node:24-alpine sh -c "npm ci && npm test"'
+        sh 'docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp --volumes-from homeiot-jenkins -w "$WORKSPACE/services/control" node:24-alpine sh -c "npm ci && npm test"'
       }
     }
     stage('빌드') {

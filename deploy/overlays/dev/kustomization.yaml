@@ -16,7 +16,7 @@ images:
 - name: ghcr.io/sooyeong-lee/home-iot/auth
   newTag: sha-e6b6076
 - name: ghcr.io/sooyeong-lee/home-iot/control
-  newTag: sha-fcad2fc
+  newTag: sha-bdc33af
 - name: ghcr.io/sooyeong-lee/home-iot/device
   newTag: sha-1ef6ff3
 - name: ghcr.io/sooyeong-lee/home-iot/simulator

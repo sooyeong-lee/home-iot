@@ -88,6 +88,61 @@ grafana:
       access: proxy
       url: http://loki-gateway.monitoring.svc.cluster.local
 
+  # (추가) 대시보드 자동 불러오기 — Grafana가 켜질 때 아래 대시보드를 내려받아 폴더에 넣음
+  # 가이드: docs/metrics-guide.md 1절
+  dashboardProviders:
+    dashboardproviders.yaml:
+      apiVersion: 1
+      providers:
+        - name: general                    # 일반 지표 (grafana.com 공개 대시보드)
+          orgId: 1
+          folder: 일반 지표
+          type: file
+          disableDeletion: false
+          editable: true
+          options:
+            path: /var/lib/grafana/dashboards/general
+        - name: homeiot                    # 우리 서비스 대시보드 (저장소의 JSON)
+          orgId: 1
+          folder: Home IoT
+          type: file
+          disableDeletion: false
+          editable: true
+          options:
+            path: /var/lib/grafana/dashboards/homeiot
+  dashboards:
+    general:
+      # Prometheus 지표
+      node-exporter-full:                  # VM별 CPU · 메모리 · 디스크 · 네트워크
+        gnetId: 1860
+        revision: 46
+        datasource:
+          - { name: DS_PROMETHEUS, value: prometheus }
+      k8s-views-global:                    # 클러스터 전체
+        gnetId: 15757
+        revision: 47
+        datasource:
+          - { name: DS_PROMETHEUS, value: prometheus }
+      k8s-views-namespaces:                # 네임스페이스별 (home-iot 선택)
+        gnetId: 15758
+        revision: 48
+        datasource:
+          - { name: DS_PROMETHEUS, value: prometheus }
+      k8s-views-pods:                      # 파드별
+        gnetId: 15760
+        revision: 43
+        datasource:
+          - { name: DS_PROMETHEUS, value: prometheus }
+      # Loki 로그
+      logs-app:                            # 앱(app 라벨)별 로그 조회
+        gnetId: 13639
+        revision: 2
+        datasource:
+          - { name: DS_LOKI, value: Loki }
+    homeiot:
+      home-iot-overview:                   # 서비스 · Envoy Gateway · MQTT · 배포 패널 (deploy/monitoring/dashboards/)
+        url: https://raw.githubusercontent.com/sooyeong-lee/home-iot/main/deploy/monitoring/dashboards/home-iot-overview.json
+
 # kubeadm 클러스터에서는 아래 4개가 127.0.0.1에서만 열려 있어 수집이 안 되고 DOWN으로 보임 → 끔
 kubeEtcd:              { enabled: false }
 kubeControllerManager: { enabled: false }

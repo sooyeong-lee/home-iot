@@ -20,7 +20,7 @@ images:
 - name: ghcr.io/sooyeong-lee/home-iot/device
   newTag: sha-c42790f
 - name: ghcr.io/sooyeong-lee/home-iot/simulator
-  newTag: sha-aaa816f
+  newTag: sha-cb5f8f6
 - name: ghcr.io/sooyeong-lee/home-iot/telemetry
   newTag: sha-ee2488f
 - name: ghcr.io/sooyeong-lee/home-iot/web

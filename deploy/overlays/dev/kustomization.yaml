@@ -24,7 +24,7 @@ images:
 - name: ghcr.io/sooyeong-lee/home-iot/telemetry
   newTag: sha-32687db
 - name: ghcr.io/sooyeong-lee/home-iot/web
-  newTag: sha-2a73ad3
+  newTag: sha-c97e78d
 - name: ghcr.io/sooyeong-lee/home-iot/web-nginx
   newTag: sha-2a73ad3
 

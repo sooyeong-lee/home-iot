@@ -35,6 +35,7 @@ function errorHandler(logger) {
   // eslint-disable-next-line no-unused-vars
   return (err, req, res, next) => {
     if (err?.type === 'entity.parse.failed') err = Errors.invalid('JSON 형식이 올바르지 않습니다.');
+    if (err?.type === 'entity.too.large') err = new AppError(413, 'PAYLOAD_TOO_LARGE', '요청 본문이 너무 큽니다 (100KB 이하).');
     if (!(err instanceof AppError)) {
       logger.error('unhandled error', { err, path: req.path, method: req.method });
       err = Errors.internal();
